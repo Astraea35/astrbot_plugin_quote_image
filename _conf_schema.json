@@ -1,0 +1,59 @@
+{
+  "default_style": {
+    "description": "默认样式编号（1-5）。1.黑底白字 2.现代毛玻璃 3.落霞文楷 4.iPhone液态玻璃 5.QQ原生。",
+    "type": "string",
+    "options": ["1", "2", "3", "4", "5"],
+    "default": "1"
+  },
+  "dark_mode": {
+    "description": "全局默认深色模式（可在指令中加“白”或“黑”临时覆盖）。",
+    "type": "bool",
+    "default": true
+  },
+  "send_mode": {
+    "description": "输出方式：‘作为图片发送’直接显示；‘作为文件发送’支持原图保存。",
+    "type": "string",
+    "options": ["作为图片发送", "作为文件发送"],
+    "default": "作为图片发送"
+  },
+  "s2_bg_blur": {
+    "description": "[样式2专属] 现代毛玻璃背景模糊半径 (px) - 建议较大数值(如40)",
+    "type": "int",
+    "default": 40
+  },
+  "s4_bg_blur": {
+    "description": "[样式4专属] 液态玻璃背景模糊半径 (px) - 建议适中数值(如35)，保留折射细节",
+    "type": "int",
+    "default": 35
+  },
+  "lg_inner_shadow_blur": {
+    "description": "[样式4专属] 内阴影模糊半径 (px) - 控制玻璃边缘高光的柔和度",
+    "type": "int",
+    "default": 15
+  },
+  "lg_inner_shadow_spread": {
+    "description": "[样式4专属] 内阴影扩散半径 (px) - 控制玻璃边缘高光的范围",
+    "type": "int",
+    "default": -5
+  },
+  "lg_tint_opacity": {
+    "description": "[样式4专属] 玻璃染色透明度 (%) - 控制水滴的浑浊度(0为纯净)",
+    "type": "int",
+    "default": 0
+  },
+  "lg_frost_blur": {
+    "description": "[样式4专属] 霜冻模糊半径 (px) - 给玻璃增加一层磨砂感",
+    "type": "int",
+    "default": 0
+  },
+  "lg_noise_freq": {
+    "description": "[样式4专属] 水波细密度 (0.001 - 0.1) - 数值越大水波纹越密",
+    "type": "float",
+    "default": 0.008
+  },
+  "lg_noise_strength": {
+    "description": "[样式4专属] 水波扭曲度 - 控制底层背景被水波折射的力度",
+    "type": "int",
+    "default": 77
+  }
+}
