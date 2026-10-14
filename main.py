@@ -1,21 +1,15 @@
-{
-  "default_style": {
-    "description": "默认样式编号（1-5）。1.黑底白字 2.现代毛玻璃 3.落霞文楷 4.iPhone液态玻璃 5.QQ原生。",
-    "type": "string",
-    "options": ["1", "2", "3", "4", "5"],
-    "default": "1"
-  },
-  "dark_mode": {
-    "description": "全局默认深色模式（可在指令中加“白”或“黑”临时覆盖）。",
-    "type": "bool",import os
+import os
 import asyncio
 import base64
 import uuid
 import re
+import html
+import mimetypes
+from pathlib import Path
 from datetime import datetime
 from astrbot.api.event import filter, AstrMessageEvent
 from astrbot.api.star import Context, Star, register
-from astrbot.api.message_components import Reply, Image
+from astrbot.api.message_components import Reply, Image, Plain, File
 from astrbot.api import logger
 from playwright.async_api import async_playwright
 
@@ -37,6 +31,18 @@ class QuoteImagePlugin(Star):
         msg_time = ""
         
         reply_comp = next((c for c in event.message_obj.message if isinstance(c, Reply)), None)
+        if reply_comp and event.get_platform_name() == "telegram":
+            target_text = reply_comp.message_str or "".join(
+                component.text for component in reply_comp.chain or [] if isinstance(component, Plain)
+            )
+            target_name = reply_comp.sender_nickname or "Telegram"
+            target_uid = str(reply_comp.sender_id)
+            image = next((component for component in reply_comp.chain or [] if isinstance(component, Image)), None)
+            if image:
+                path = Path(await image.convert_to_file_path())
+                content = await asyncio.to_thread(path.read_bytes)
+                mime = mimetypes.guess_type(path.name)[0] or "image/png"
+                target_img = "data:" + mime + ";base64," + base64.b64encode(content).decode("ascii")
         if reply_comp and event.get_platform_name() == "aiocqhttp":
             try:
                 res = await event.bot.api.call_action('get_msg', message_id=reply_comp.id)
@@ -80,6 +86,9 @@ class QuoteImagePlugin(Star):
 
         sentence_font_size = self._get_font_size(sentence_length, 64, 0.15, 150)
         username_font_size = self._get_font_size(sentence_length, 42, 0.1, 150)
+        text, name, title, real_time = (
+            html.escape(str(value)) for value in (text, name, title, real_time)
+        )
 
         content_img_html = f'<img src="{img_url}" style="max-width: 100%; max-height: 400px; border-radius: 16px; margin-top: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); object-fit: contain;">' if img_url else ""
 
@@ -311,7 +320,11 @@ class QuoteImagePlugin(Star):
             yield event.plain_result("⚠️ 请先回复一条包含文字或图片的消息。")
             return
 
-        avatar_url = f"http://q1.qlogo.cn/g?b=qq&nk={uid}&s=640"
+        avatar_url = (
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5VQAAAAASUVORK5CYII="
+            if event.get_platform_name() == "telegram"
+            else f"http://q1.qlogo.cn/g?b=qq&nk={uid}&s=640"
+        )
         
         html_content = self._generate_html(text, name, avatar_url, img_url, style_idx, is_dark, target_title, msg_time)
         file_path = os.path.join(self.temp_dir, f"aqt_{uuid.uuid4().hex[:8]}.png")
@@ -331,7 +344,9 @@ class QuoteImagePlugin(Star):
                 await browser.close()
 
             send_mode = self.config.get("send_mode", "作为图片发送")
-            if send_mode == "作为文件发送":
+            if send_mode == "作为文件发送" and event.get_platform_name() == "telegram":
+                yield event.chain_result([File(name="quote.png", file=file_path)])
+            elif send_mode == "作为文件发送":
                 with open(file_path, "rb") as f:
                     b64 = base64.b64encode(f.read()).decode()
                 msg = [{"type": "file", "data": {"file": f"base64://{b64}", "name": "名言梗图.png"}}]
@@ -348,52 +363,3 @@ class QuoteImagePlugin(Star):
         except Exception as e:
             logger.error(f"[AQT] 渲染报错: {e}")
             yield event.plain_result(f"❌ 渲染失败: {str(e)}")
-    "default": true
-  },
-  "send_mode": {
-    "description": "输出方式：‘作为图片发送’直接显示；‘作为文件发送’支持原图保存。",
-    "type": "string",
-    "options": ["作为图片发送", "作为文件发送"],
-    "default": "作为图片发送"
-  },
-  "s2_bg_blur": {
-    "description": "[样式2专属] 现代毛玻璃背景模糊半径 (px) - 建议较大数值(如40)",
-    "type": "int",
-    "default": 40
-  },
-  "s4_bg_blur": {
-    "description": "[样式4专属] 液态玻璃背景模糊半径 (px) - 建议适中数值(如35)，保留折射细节",
-    "type": "int",
-    "default": 35
-  },
-  "lg_inner_shadow_blur": {
-    "description": "[样式4专属] 内阴影模糊半径 (px) - 控制玻璃边缘高光的柔和度",
-    "type": "int",
-    "default": 15
-  },
-  "lg_inner_shadow_spread": {
-    "description": "[样式4专属] 内阴影扩散半径 (px) - 控制玻璃边缘高光的范围",
-    "type": "int",
-    "default": -5
-  },
-  "lg_tint_opacity": {
-    "description": "[样式4专属] 玻璃染色透明度 (%) - 控制水滴的浑浊度(0为纯净)",
-    "type": "int",
-    "default": 0
-  },
-  "lg_frost_blur": {
-    "description": "[样式4专属] 霜冻模糊半径 (px) - 给玻璃增加一层磨砂感",
-    "type": "int",
-    "default": 0
-  },
-  "lg_noise_freq": {
-    "description": "[样式4专属] 水波细密度 (0.001 - 0.1) - 数值越大水波纹越密",
-    "type": "float",
-    "default": 0.008
-  },
-  "lg_noise_strength": {
-    "description": "[样式4专属] 水波扭曲度 - 控制底层背景被水波折射的力度",
-    "type": "int",
-    "default": 77
-  }
-}
